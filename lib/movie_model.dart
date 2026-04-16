@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 class Movie {
   final int id;
   final String title;
@@ -19,24 +17,26 @@ class Movie {
 
   factory Movie.fromJson(Map<String, dynamic> json) {
     return Movie(
-      id: json['id'] ?? 0,
+      id: int.parse(json['id']?.toString() ?? '0'),
       title: json['title'] ?? 'No Title',
-      posterPath: json['poster_path'] != null 
-          ? 'https://image.tmdb.org/t/p/w500${json['poster_path']}' 
-          : 'https://via.placeholder.com/500x750?text=No+Image',
-      rating: (json['vote_average'] as num?)?.toDouble() ?? 0.0,
+      
+      posterPath: json['posterPath'] ?? '',
+      
+      rating: double.parse(json['rating']?.toString() ?? '0.0'),
+      
       overview: json['overview'] ?? '',
-      releaseDate: json['release_date'] ?? 'Unknown',
+      releaseDate: json['releaseDate'] ?? 'Unknown',
     );
   }
 
-
-  String toRawJson() => jsonEncode({
-    'id': id,
-    'title': title,
-    'poster_path': posterPath.replaceFirst('https://image.tmdb.org/t/p/w500', ''),
-    'vote_average': rating,
-    'overview': overview,
-    'release_date': releaseDate,
-  });
+  Map<String, dynamic> toFirestore() {
+    return {
+      'id': id,
+      'title': title,
+      'posterPath': posterPath, 
+      'rating': rating,
+      'overview': overview,
+      'releaseDate': releaseDate,
+    };
+  }
 }

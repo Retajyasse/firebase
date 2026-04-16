@@ -19,7 +19,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => context.read<MovieProvider>().fetchMovies());
+   
+    Future.microtask(() {
+      final provider = context.read<MovieProvider>();
+      provider.fetchMovies();
+      provider.loadFavorites();
+    });
   }
 
   @override
@@ -56,11 +61,11 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         title: Text(
-          "All Movies",
+          "ALL MOVIES",
           style: TextStyle(
             fontWeight: FontWeight.bold,
             letterSpacing: 4,
-            fontSize: 22,
+            fontSize: 20,
             color: textColor,
           ),
         ),
@@ -68,20 +73,20 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             icon: Icon(Icons.logout_rounded, color: isDarkMode ? Colors.white70 : Colors.black54),
             onPressed: () async {
-  await context.read<AuthProvider>().logout();
-
-  if (context.mounted) {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
-  }
-}
+              await context.read<MyAuthProvider>().logout();
+              if (context.mounted) {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  (route) => false,
+                );
+              }
+            }
           ),
         ],
       ),
       body: Column(
         children: [
+          // Search Bar
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
             child: Container(
@@ -113,14 +118,22 @@ class _HomeScreenState extends State<HomeScreen> {
           Expanded(
             child: Consumer<MovieProvider>(
               builder: (context, provider, _) {
-                final list = provider.searchResults.isNotEmpty ? provider.searchResults : provider.movies;
+              
+                final list = provider.searchResults.isNotEmpty 
+                    ? provider.searchResults 
+                    : provider.movies;
 
                 if (provider.isLoading) {
                   return const Center(child: CircularProgressIndicator(color: accentColor));
                 }
 
                 if (list.isEmpty) {
-                  return Center(child: Text("No movies found", style: TextStyle(color: textColor.withOpacity(0.5))));
+                  return Center(
+                    child: Text(
+                      "No movies found", 
+                      style: TextStyle(color: textColor.withOpacity(0.5))
+                    )
+                  );
                 }
 
                 return GridView.builder(
@@ -145,88 +158,100 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildMovieCard(BuildContext context, movie, Color accentColor, Color cardColor, Color textColor) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        color: cardColor,
-        boxShadow: [
-          if (!isDarkMode)
-            BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 4,
-            child: GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DetailsScreen(movie: movie))),
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                child: Image.network(
-  movie.posterPath,
-  width: double.infinity,
-  fit: BoxFit.cover,
-  errorBuilder: (context, error, stackTrace) {
-    return const Icon(Icons.error);
-  },
-)
+ Widget _buildMovieCard(BuildContext context, dynamic movie, Color accentColor, Color cardColor, Color textColor) {
+  return Container(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(20),
+      color: cardColor,
+      boxShadow: [
+        if (!isDarkMode)
+          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 4,
+          child: GestureDetector(
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DetailsScreen(movie: movie))),
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+              child: Image.network(
+                movie.posterPath,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => const Icon(Icons.broken_image, color: Colors.grey),
               ),
             ),
           ),
-          
-          Expanded(
-            flex: 3,
-            child: Padding(
-              padding: const EdgeInsets.all(10.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    movie.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                  Row(
-                    children: [
-                      const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
-                      Text(
-                        " ${movie.rating}",
-                        style: TextStyle(color: textColor.withOpacity(0.6), fontSize: 12),
-                      ),
-                    ],
-                  ),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 32,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        context.read<MovieProvider>().toggleFavorite(movie);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text("${movie.title} added!"),
-                            duration: const Duration(seconds: 1),
-                            backgroundColor: accentColor,
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: accentColor,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                        elevation: 0,
-                      ),
-                      child: const Text("Add to Favorites", style: TextStyle(fontSize: 10, color: Colors.white)),
+        ),
+        
+        Expanded(
+          flex: 3,
+          child: Padding(
+            padding: const EdgeInsets.all(10.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  movie.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+                Row(
+                  children: [
+                    const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
+                    Text(
+                      " ${movie.rating}",
+                      style: TextStyle(color: textColor.withOpacity(0.6), fontSize: 12),
                     ),
+                  ],
+                ),
+                SizedBox(
+                  width: double.infinity,
+                  height: 32,
+                  child: Consumer<MovieProvider>(
+                    builder: (context, provider, _) {                
+                      final bool isFav = provider.favorites.any((m) => m.id == movie.id);
+
+                      return ElevatedButton(
+                        onPressed: () {
+                        
+                          provider.toggleFavorite(movie);
+                          
+                          
+                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(!isFav ? "Added to Favorites!" : "Removed from Favorites"),
+                              backgroundColor: !isFav ? accentColor : Colors.redAccent,
+                              duration: const Duration(seconds: 1),
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isFav ? Colors.redAccent.withOpacity(0.1) : accentColor,
+                          foregroundColor: isFav ? Colors.redAccent : Colors.white,
+                          side: isFav ? const BorderSide(color: Colors.redAccent) : BorderSide.none,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          isFav ? "Remove" : "Add to Favorites", 
+                          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)
+                        ),
+                      );
+                    },
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
+        ),
+      ],
+    ),
+  );
+}}

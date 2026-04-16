@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+
 import 'movie_model.dart';
-import 'movie_provider.dart';
+
 
 class DetailsScreen extends StatelessWidget {
   final Movie movie;
@@ -38,15 +38,7 @@ class DetailsScreen extends StatelessWidget {
                         ),
                       ),
                      
-                      IconButton(
-                        icon: const Icon(Icons.favorite_rounded, color: Colors.redAccent, size: 30),
-                        onPressed: () {
-                          context.read<MovieProvider>().toggleFavorite(movie);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text("Added to favorites!"), duration: Duration(seconds: 1)),
-                          );
-                        },
-                      ),
+                     
                     ],
                   ),
                   const SizedBox(height: 10),

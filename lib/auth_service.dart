@@ -1,31 +1,65 @@
-import 'package:dio/dio.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-class AuthService {
-  final Dio _dio = Dio(
-    BaseOptions(
-      baseUrl: 'https://dummyjson.com',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    ),
-  );
-
-  Future<String> login(String username, String password) async {
+class GoogleAuthService {
+  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  
+  Future<UserCredential?> signInWithGoogle() async {
     try {
-      final response = await _dio.post(
-        '/auth/login',
-        data: {
-          "username": username,
-          "password": password,
-        },
+      await _googleSignIn.initialize(
+        serverClientId: "19812262953-pv0ta5dtibrmkkbtcq46l9fnraiu5aei.apps.googleusercontent.com" 
+      );
+      
+      final GoogleSignInAccount? googleUser = await _googleSignIn.authenticate();
+      if (googleUser == null) return null;
+
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+
+      final credential = GoogleAuthProvider.credential(
+        idToken: googleAuth.idToken,
       );
 
-      print("RESPONSE: ${response.data}");
+      return await _auth.signInWithCredential(credential);
+    } catch (e) {
+      print('Error Google: $e');
+      rethrow; 
+    }
+  }
 
-      return response.data['accessToken'];
-    } on DioException catch (e) {
-      print("ERROR: ${e.response?.data}");
-      throw e.response?.data['message'] ?? "Invalid credentials";
+ 
+  Future<UserCredential?> registerWithEmail(String email, String password) async {
+    try {
+      return await _auth.createUserWithEmailAndPassword(
+        email: email.trim(), 
+        password: password
+      );
+    } catch (e) {
+      print('Error Register: $e');
+      rethrow;
+    }
+  }
+
+
+  Future<UserCredential?> loginWithEmail(String email, String password) async {
+    try {
+      return await _auth.signInWithEmailAndPassword(
+        email: email.trim(), 
+        password: password
+      );
+    } catch (e) {
+      print('Error Login: $e');
+      rethrow;
+    }
+  }
+
+  
+  Future<void> signOutGoogle() async {
+    try {
+      await _googleSignIn.signOut();
+      await _auth.signOut();
+    } catch (e) {
+      print('Error Signing Out: $e');
     }
   }
 }
